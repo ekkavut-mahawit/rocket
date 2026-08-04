@@ -230,24 +230,59 @@ function changePlanet(){
     document.getElementById("g").value = document.getElementById("planet").value;
 }
 
-// คำนวณเวลาที่ตกถึงพื้น
 function getLandingTime() {
     return (u + Math.sqrt(u * u + 2 * g * h0)) / g;
 }
 
-// คำนวณความสูงสูงสุดเหนือพื้น
 function getMaxHeight() {
     return h0 + (u * u) / (2 * g);
 }
 
-function drawScene(currentH){
+// วาดลูกศรเวกเตอร์ความเร็ว v
+function drawVelocityVector(x, y, v) {
+    if (Math.abs(v) < 0.1) return; // เมื่อความเร็วเข้าใกล้ 0 ไม่ต้องวาดลูกศร
+
+    let scale = 2.5; // สเกลปรับความยาวลูกศร
+    let arrowLen = v * scale; 
+    let startY = y;
+    let endY = y - arrowLen; // ใน Canvas ค่า Y น้อยลงคือชี้ขึ้นข้างบน
+
+    let color = v > 0 ? "#16a34a" : "#dc2626"; // เขียว = ขึ้น, แดง = ลง
+
+    // เส้นลำตัวลูกศร
+    ctx.strokeStyle = color;
+    ctx.lineWidth = 4;
+    ctx.beginPath();
+    ctx.moveTo(x, startY);
+    ctx.lineTo(x, endY);
+    ctx.stroke();
+
+    // หัวลูกศร
+    let headLen = 10;
+    let direction = v > 0 ? 1 : -1;
+
+    ctx.fillStyle = color;
+    ctx.beginPath();
+    ctx.moveTo(x, endY);
+    ctx.lineTo(x - 7, endY + (direction * headLen));
+    ctx.lineTo(x + 7, endY + (direction * headLen));
+    ctx.closePath();
+    ctx.fill();
+
+    // ข้อความระบุเวกเตอร์ v
+    ctx.fillStyle = color;
+    ctx.font = "bold 14px Arial";
+    ctx.fillText("v = " + v.toFixed(1) + " m/s", x + 18, (startY + endY) / 2);
+}
+
+function drawScene(currentH, currentV = 0){
     ctx.clearRect(0, 0, scene.width, scene.height);
 
     // วาดพื้นดิน
     ctx.fillStyle = "#8d5b4c";
     ctx.fillRect(0, 450, scene.width, 50);
 
-    // วาดเส้นแกนอ้างอิง
+    // วาดเส้นแนวการเคลื่อนที่
     ctx.setLineDash([5,5]);
     ctx.beginPath();
     ctx.moveTo(250, 50);
@@ -262,10 +297,13 @@ function drawScene(currentH){
 
     let yPixel = 450 - (currentH * scale);
 
+    // วาดเวกเตอร์ความเร็ว (ชี้ขึ้น/ชี้ลง)
+    drawVelocityVector(250, yPixel - 12, currentV);
+
     // วาดวัตถุ (ลูกบอล)
     ctx.beginPath();
     ctx.arc(250, yPixel - 12, 12, 0, Math.PI * 2);
-    ctx.fillStyle = "#dc2626";
+    ctx.fillStyle = "#2563eb";
     ctx.fill();
     ctx.strokeStyle = "#000";
     ctx.lineWidth = 2;
@@ -287,7 +325,6 @@ function updateInfo(s, v, currentH){
     "s = (" + u.toFixed(2) + " × " + t.toFixed(2) + ") - (0.5 × " + g.toFixed(2) + " × " + t.toFixed(2) + "²) = " + s.toFixed(2) + " m";
 }
 
-// เพิ่มแถวในตารางข้อมูล
 function addTableRow(timeVal, sVal, hVal, vVal){
     const table = document.getElementById("dataTable");
     const row = table.insertRow();
@@ -314,19 +351,17 @@ function update(){
     let v = u - g * t;
     let currentH = h0 + s;
 
-    drawScene(currentH);
+    drawScene(currentH, v);
     updateInfo(s, v, currentH);
 
     graphData.push({ t: t, s: s, v: v });
 
-    // บันทึกจุดสูงสุด (v = 0)
     if(t >= tPeak && !recordedPeak && t < tLand){
         recordedPeak = true;
         let sPeak = (u * u) / (2 * g);
         addTableRow(tPeak, sPeak, h0 + sPeak, 0);
     }
 
-    // บันทึก ณ วินาทีเต็ม (1, 2, 3...)
     let currentSecond = Math.floor(t);
     if(currentSecond > lastTableSecond && t < tLand){
         lastTableSecond = currentSecond;
@@ -339,7 +374,6 @@ function update(){
     drawGraph();
 
     if(!running){
-        // บันทึกจุดสิ้นสุดเมื่อกระทบพื้น
         let finalS = -h0;
         let finalV = u - g * tLand;
         addTableRow(tLand, finalS, 0, finalV);
@@ -364,7 +398,6 @@ function startSim(){
     graphData = [];
 
     document.getElementById("dataTable").innerHTML = "";
-    // ค่าเริ่มต้น ณ t = 0
     addTableRow(0, 0, h0, u);
 
     running = true;
@@ -395,7 +428,7 @@ function stepSim(){
     let v = u - g * t;
     let currentH = h0 + s;
 
-    drawScene(currentH);
+    drawScene(currentH, v);
     updateInfo(s, v, currentH);
 
     graphData.push({ t: t, s: s, v: v });
@@ -422,7 +455,9 @@ function resetSim(){
     document.getElementById("currentHeight").textContent = "0.00";
     document.getElementById("equation").innerHTML = "";
 
-    drawScene(parseFloat(document.getElementById("height").value));
+    u = parseFloat(document.getElementById("u").value);
+    h0 = parseFloat(document.getElementById("height").value);
+    drawScene(h0, u);
     drawGraph();
 }
 
@@ -435,7 +470,6 @@ function drawGraph(){
     let tMax = getLandingTime();
     let maxH = Math.max(20, getMaxHeight());
 
-    // กริดแนวตั้ง
     gctx.strokeStyle = "#dddddd";
     gctx.lineWidth = 1;
     for(let x=0; x<=w; x+=50){
@@ -445,7 +479,6 @@ function drawGraph(){
         gctx.stroke();
     }
 
-    // กริดแนวนอน
     for(let y=0; y<=h; y+=40){
         gctx.beginPath();
         gctx.moveTo(0, y);
@@ -453,7 +486,6 @@ function drawGraph(){
         gctx.stroke();
     }
 
-    // แกน
     gctx.strokeStyle = "black";
     gctx.lineWidth = 2;
     gctx.beginPath();
@@ -462,7 +494,6 @@ function drawGraph(){
     gctx.lineTo(w-20, h-50);
     gctx.stroke();
 
-    // ตัวเลขแกน X (เวลา)
     gctx.fillStyle = "black";
     gctx.font = "14px Arial";
     for(let i=0; i<=10; i++){
@@ -471,14 +502,12 @@ function drawGraph(){
         gctx.fillText(value.toFixed(1), x-10, h-25);
     }
 
-    // ตัวเลขแกน Y (การกระจัด)
     for(let i=0; i<=10; i++){
         let y = h - 50 - i * ((h-70)/10);
         let value = (maxH/10) * i;
         gctx.fillText(value.toFixed(0), 10, y + 5);
     }
 
-    // ชื่อแกน
     gctx.fillText("เวลา (s)", w-120, h-10);
 
     gctx.save();
@@ -487,7 +516,6 @@ function drawGraph(){
     gctx.fillText("การกระจัด s (m)", 0, 0);
     gctx.restore();
 
-    // เส้นกราฟการกระจัด
     gctx.strokeStyle = "blue";
     gctx.lineWidth = 3;
     gctx.beginPath();
@@ -504,7 +532,6 @@ function drawGraph(){
     }
     gctx.stroke();
 
-    // จุดข้อมูล
     gctx.fillStyle = "red";
     for(let i=0; i<graphData.length; i++){
         let x = 50 + (graphData[i].t / tMax) * (w-70);
@@ -516,8 +543,7 @@ function drawGraph(){
     }
 }
 
-// แสดงฉากเริ่มต้น
-drawScene(0);
+drawScene(parseFloat(document.getElementById("height").value), parseFloat(document.getElementById("u").value));
 drawGraph();
 
 </script>
