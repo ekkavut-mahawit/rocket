@@ -35,7 +35,6 @@ h1{
     margin-bottom:15px;
 }
 
-/* ส่วนปรับแต่งเพิ่มเติมคงธีม UI เดิม */
 .panel {
     background: white;
     padding: 20px;
@@ -183,19 +182,19 @@ tr.ground-row {
         <div class="control-grid">
             <div class="control-item">
                 <label for="uInput">ความเร็วต้น u (m/s)</label>
-                <input type="number" id="uInput" value="30" step="1" onchange="calculateTable()">
+                <input type="number" id="uInput" value="30" step="1" oninput="calculateTable()">
             </div>
             <div class="control-item">
                 <label for="y0Input">ความสูงเริ่มต้น y₀ (m)</label>
-                <input type="number" id="y0Input" value="0" min="0" step="1" onchange="calculateTable()">
+                <input type="number" id="y0Input" value="0" min="0" step="1" oninput="calculateTable()">
             </div>
             <div class="control-item">
                 <label for="gInput">แรงโน้มถ่วง g (m/s²)</label>
-                <input type="number" id="gInput" value="9.8" step="0.1" onchange="calculateTable()">
+                <input type="number" id="gInput" value="10" step="0.1" oninput="calculateTable()">
             </div>
             <div class="control-item">
                 <label for="stepInput">ช่วงเวลา Δt (s)</label>
-                <input type="number" id="stepInput" value="0.5" min="0.1" max="2" step="0.1" onchange="calculateTable()">
+                <input type="number" id="stepInput" value="1" min="0.1" max="5" step="0.1" oninput="calculateTable()">
             </div>
         </div>
     </div>
@@ -237,7 +236,7 @@ tr.ground-row {
                     </tr>
                 </thead>
                 <tbody id="calcTableBody">
-                    <!-- โค้ด JavaScript จะมาสร้างแถวตารางตรงนี้ -->
+                    <!-- โค้ด JavaScript จะสร้างแถวตารางตรงนี้ -->
                 </tbody>
             </table>
         </div>
@@ -246,71 +245,82 @@ tr.ground-row {
 
 <script>
     function calculateTable() {
-        // 1. รับค่าอินพุตจากฟอร์ม
+        // 1. รับค่าจากฟอร์ม
         const u = parseFloat(document.getElementById('uInput').value) || 0;
-        const y0 = parseFloat(document.getElementById('y0Input').value) || 0;
-        const g = parseFloat(document.getElementById('gInput').value) || 9.8;
-        const dt = parseFloat(document.getElementById('stepInput').value) || 0.5;
+        const y0 = Math.max(0, parseFloat(document.getElementById('y0Input').value) || 0);
+        const g = parseFloat(document.getElementById('gInput').value) || 10;
+        const dt = parseFloat(document.getElementById('stepInput').value) || 1;
 
-        // 2. คำนวณค่าทางฟิสิกส์สำคัญ
-        const tPeak = u / g;
-        const hMax = y0 + (u * u) / (2 * g);
+        if (g <= 0 || dt <= 0) return;
+
+        // 2. คำนวณค่าทางฟิสิกส์แม่นยำ
+        // t_peak = u / g (เฉพาะกรณีโยนขึ้น u > 0)
+        const tPeak = u > 0 ? u / g : 0;
         
-        // เวลาทั้งหมดจนตกถึงพื้น (แก้สมการ y0 + ut - 0.5gt^2 = 0)
-        const tTotal = (u + Math.sqrt(u * u + 2 * g * y0)) / g;
+        // h_max = y0 + u^2 / (2g)
+        const hMax = y0 + (u > 0 ? (u * u) / (2 * g) : 0);
+        
+        // แก้สมการ y0 + ut - 0.5gt^2 = 0 เพื่อหาเวลาตกพื้น
+        const discriminant = (u * u) + (2 * g * y0);
+        const tTotal = discriminant >= 0 ? (u + Math.sqrt(discriminant)) / g : 0;
         const vImpact = u - (g * tTotal);
 
-        // แสดงผลในบัตรสรุปข้อมูล
-        document.getElementById('resTpeak').innerText = tPeak.toFixed(2) + ' s';
-        document.getElementById('resHmax').innerText = hMax.toFixed(2) + ' m';
-        document.getElementById('resTtotal').innerText = tTotal.toFixed(2) + ' s';
-        document.getElementById('resVimpact').innerText = vImpact.toFixed(2) + ' m/s';
+        // อัปเดตการแสดงผลในส่วนสรุป
+        const formatDecimal = (num) => (Math.abs(num % 1) < 1e-5 ? num.toFixed(0) : num.toFixed(2));
 
-        // 3. คำนวณเพื่อสร้างจุดเวลาในตาราง (รวมจุด t_peak และ t_total)
-        let timePoints = [];
-        for (let t = 0; t <= tTotal; t += dt) {
-            timePoints.push(parseFloat(t.toFixed(4)));
+        document.getElementById('resTpeak').innerText = formatDecimal(tPeak) + ' s';
+        document.getElementById('resHmax').innerText = formatDecimal(hMax) + ' m';
+        document.getElementById('resTtotal').innerText = formatDecimal(tTotal) + ' s';
+        document.getElementById('resVimpact').innerText = formatDecimal(vImpact) + ' m/s';
+
+        // 3. สร้างชุดเวลา (Time Points) แบบแม่นยำ ป้องกัน Floating-Point Drift
+        let timeSet = new Set();
+        let currentT = 0;
+
+        while (currentT < tTotal) {
+            timeSet.add(Math.round(currentT * 10000) / 10000);
+            currentT += dt;
         }
 
-        // แทรกจุดสูงสุด (tPeak) และจุดตกพื้น (tTotal) ลงตารางถ้ายังไม่มี
-        if (!timePoints.some(t => Math.abs(t - tPeak) < 0.01) && tPeak > 0 && tPeak < tTotal) {
-            timePoints.push(parseFloat(tPeak.toFixed(4)));
+        // แทรกจุดเวลาสำคัญ (tPeak และ tTotal) ลงในชุดข้อมูล
+        if (tPeak > 0 && tPeak < tTotal) {
+            timeSet.add(Math.round(tPeak * 10000) / 10000);
         }
-        if (!timePoints.some(t => Math.abs(t - tTotal) < 0.01)) {
-            timePoints.push(parseFloat(tTotal.toFixed(4)));
+        if (tTotal >= 0) {
+            timeSet.add(Math.round(tTotal * 10000) / 10000);
         }
 
         // เรียงลำดับเวลาจากน้อยไปมาก
-        timePoints.sort((a, b) => a - b);
+        let sortedTimes = Array.from(timeSet).sort((a, b) => a - b);
 
-        // 4. วนลูปคำนวณแถวตาราง
+        // 4. วนลูปคำนวณค่าในตาราง
         const tbody = document.getElementById('calcTableBody');
         tbody.innerHTML = '';
 
-        timePoints.forEach((t, index) => {
-            // สูตรฟิสิกส์:
-            // Δy = ut - (1/2)gt²
-            // y = y0 + Δy
-            // v = u - gt
-            const deltaY = (u * t) - (0.5 * g * t * t);
+        sortedTimes.forEach((t, index) => {
+            // สูตรฟิสิกส์หลัก
+            let deltaY = (u * t) - (0.5 * g * t * t);
             let y = y0 + deltaY;
             let v = u - (g * t);
 
-            // ปรับค่าขอบเขตกรณีตกถึงพื้น
-            if (y < 0 || Math.abs(t - tTotal) < 0.001) {
-                y = 0;
-            }
+            // ขจัดค่าคลาดเคลื่อนทางทศนิยม (Rounding fix near zero)
+            if (Math.abs(y) < 1e-6) y = 0;
+            if (Math.abs(v) < 1e-6) v = 0;
+            if (Math.abs(deltaY) < 1e-6) deltaY = 0;
 
             const speed = Math.abs(v);
 
-            // วิเคราะห์สถานะ
+            // เช็คสถานะการเคลื่อนที่
             let statusBadge = '';
             let rowClass = '';
 
-            if (Math.abs(t - tPeak) < 0.01 && tPeak > 0) {
+            const isPeak = Math.abs(t - tPeak) < 1e-4 && tPeak > 0;
+            const isGround = (Math.abs(t - tTotal) < 1e-4 || (y === 0 && t > 0));
+
+            if (isPeak) {
                 statusBadge = '<span class="badge badge-peak">จุดสูงสุด (v = 0)</span>';
                 rowClass = 'peak-row';
-            } else if (Math.abs(t - tTotal) < 0.01 || (t > 0 && y === 0)) {
+            } else if (isGround) {
                 statusBadge = '<span class="badge badge-ground">ตกถึงพื้น</span>';
                 rowClass = 'ground-row';
             } else if (v > 0) {
@@ -319,24 +329,29 @@ tr.ground-row {
                 statusBadge = '<span class="badge badge-down">ขาลง ⬇️</span>';
             }
 
-            // สร้าง HTML Row
+            // จัดฟอร์แมตตัวเลขให้แสดงผลสวยงาม (จำนวนเต็มแสดงเต็ม, ทศนิยมแสดง 2 ตำแหน่ง)
+            const showVal = (num) => {
+                if (Math.abs(num) < 1e-6) return '0';
+                return Math.abs(num % 1) < 1e-5 ? num.toFixed(0) : num.toFixed(2);
+            };
+
             const tr = document.createElement('tr');
             if (rowClass) tr.className = rowClass;
 
             tr.innerHTML = `
                 <td>${index + 1}</td>
-                <td>${t.toFixed(2)}</td>
-                <td>${deltaY >= 0 ? '+' + deltaY.toFixed(2) : deltaY.toFixed(2)}</td>
-                <td>${y.toFixed(2)}</td>
-                <td>${v >= 0 ? '+' + v.toFixed(2) : v.toFixed(2)}</td>
-                <td>${speed.toFixed(2)}</td>
+                <td>${showVal(t)}</td>
+                <td>${deltaY > 0 ? '+' + showVal(deltaY) : showVal(deltaY)}</td>
+                <td>${showVal(y)}</td>
+                <td>${v > 0 ? '+' + showVal(v) : showVal(v)}</td>
+                <td>${showVal(speed)}</td>
                 <td>${statusBadge}</td>
             `;
             tbody.appendChild(tr);
         });
     }
 
-    // เรียกใช้งานคำนวณครั้งแรกเมื่อโหลดหน้าเว็บ
+    // เรียกคำนวณทันทีเมื่อเริ่มทำงาน
     window.onload = calculateTable;
 </script>
 
