@@ -1,1090 +1,547 @@
 <!DOCTYPE html>
 <html lang="th">
 <head>
-<meta charset="UTF-8">
-<meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>การเคลื่อนที่ของวัตถุขึ้นในแนวดิ่งภายใต้แรงโน้มถ่วง</title>
+    <style>
+        :root {
+            --primary-blue: #003366;
+            --accent-blue: #0284c7;
+            --accent-green: #10b981;
+            --accent-red: #ef4444;
+            --accent-yellow: #f59e0b;
+            --bg-color: #e8eef5;
+            --card-bg: #ffffff;
+            --text-main: #1e293b;
+            --text-dim: #64748b;
+            --border-color: #cbd5e1;
+        }
 
-<title>การเคลื่อนที่ของวัตถุขึ้นในแนวดิ่งภายใต้แรงโน้มถ่วง</title>
+        * {
+            box-sizing: border-box;
+            margin: 0;
+            padding: 0;
+            font-family: 'Sukhumvit Set', 'Kanit', 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+        }
 
-<style>
+        body {
+            background-color: var(--bg-color);
+            color: var(--text-main);
+            padding: 20px;
+            min-height: 100vh;
+        }
 
-body{
-    margin:0;
-    padding:20px;
-    background:#e8eef5;
-    font-family:Arial,sans-serif;
-    text-align:center;
-}
+        .container {
+            max-width: 1200px;
+            margin: 0 auto;
+            display: flex;
+            flex-direction: column;
+            gap: 20px;
+        }
 
-.container{
-    max-width:1300px;
-    margin:auto;
-}
+        header {
+            text-align: center;
+        }
 
-h1{
-    color:#003366;
-}
+        h1 {
+            color: var(--primary-blue);
+            font-size: 1.8rem;
+            margin-bottom: 8px;
+        }
 
-.developer-box{
-    background:white;
-    max-width:500px;
-    margin:auto;
-    padding:15px;
-    border-radius:10px;
-    box-shadow:0 0 10px rgba(0,0,0,0.2);
-    margin-bottom:15px;
-}
+        .developer-box {
+            background: var(--card-bg);
+            max-width: 500px;
+            margin: 0 auto;
+            padding: 12px 20px;
+            border-radius: 10px;
+            box-shadow: 0 4px 12px rgba(0, 0, 0, 0.08);
+            border: 1px solid var(--border-color);
+            font-size: 0.9rem;
+            color: var(--text-dim);
+            text-align: center;
+        }
 
-.control-panel{
-    background:white;
-    padding:15px;
-    border-radius:10px;
-    margin-bottom:15px;
-    box-shadow:0 0 10px rgba(0,0,0,0.15);
-}
+        .developer-box strong {
+            color: var(--primary-blue);
+        }
 
-input,
-select,
-button{
-    padding:8px;
-    margin:4px;
-    font-size:16px;
-}
+        .main-grid {
+            display: grid;
+            grid-template-columns: 1fr 340px;
+            gap: 20px;
+            align-items: start;
+        }
 
-button{
-    cursor:pointer;
-}
+        .canvas-card {
+            background: var(--card-bg);
+            border-radius: 12px;
+            padding: 16px;
+            box-shadow: 0 4px 12px rgba(0, 0, 0, 0.08);
+            border: 1px solid var(--border-color);
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            position: relative;
+        }
 
-.canvas-row{
-    display:flex;
-    flex-wrap:wrap;
-    justify-content:center;
-    gap:20px;
-}
+        canvas {
+            background: linear-gradient(to bottom, #87ceeb 0%, #e0f6ff 80%, #a3e635 80%, #65a30d 100%);
+            border-radius: 8px;
+            border: 1px solid #94a3b8;
+            box-shadow: inset 0 0 10px rgba(0,0,0,0.1);
+        }
 
-canvas{
-    background:white;
-    border:2px solid #444;
-}
+        .telemetry-overlay {
+            position: absolute;
+            top: 28px;
+            left: 28px;
+            background: rgba(255, 255, 255, 0.9);
+            backdrop-filter: blur(4px);
+            padding: 12px 16px;
+            border-radius: 8px;
+            border: 1px solid var(--border-color);
+            font-family: monospace;
+            font-size: 0.85rem;
+            display: flex;
+            flex-direction: column;
+            gap: 4px;
+            box-shadow: 0 2px 8px rgba(0,0,0,0.05);
+        }
 
-.info-box{
-    margin-top:15px;
-    background:white;
-    padding:10px;
-    border-radius:10px;
-    box-shadow:0 0 10px rgba(0,0,0,0.15);
-}
+        .telemetry-item span {
+            font-weight: bold;
+            color: var(--accent-blue);
+        }
 
-.formula-box{
-    background:#fff8c6;
-    padding:10px;
-    border-radius:10px;
-    width:250px;
-    margin:10px auto;
-    font-size:18px;
-}
+        .sidebar {
+            display: flex;
+            flex-direction: column;
+            gap: 16px;
+        }
 
-table{
-    margin:auto;
-    border-collapse:collapse;
-}
+        .panel {
+            background: var(--card-bg);
+            border-radius: 12px;
+            padding: 18px;
+            box-shadow: 0 4px 12px rgba(0, 0, 0, 0.08);
+            border: 1px solid var(--border-color);
+        }
 
-th,td{
-    border:1px solid #999;
-    padding:6px 10px;
-}
+        .panel-title {
+            font-size: 1.1rem;
+            font-weight: 700;
+            color: var(--primary-blue);
+            margin-bottom: 14px;
+            border-bottom: 2px solid var(--bg-color);
+            padding-bottom: 6px;
+        }
 
-thead{
-    background:#dce8ff;
-}
+        .control-group {
+            margin-bottom: 14px;
+        }
 
-</style>
+        label {
+            display: flex;
+            justify-content: space-between;
+            font-size: 0.88rem;
+            color: var(--text-main);
+            margin-bottom: 6px;
+            font-weight: 600;
+        }
 
+        .val-badge {
+            color: var(--accent-blue);
+            font-weight: bold;
+        }
+
+        input[type="range"] {
+            width: 100%;
+            height: 6px;
+            background: #cbd5e1;
+            border-radius: 3px;
+            outline: none;
+            -webkit-appearance: none;
+        }
+
+        input[type="range"]::-webkit-slider-thumb {
+            -webkit-appearance: none;
+            width: 18px;
+            height: 18px;
+            border-radius: 50%;
+            background: var(--accent-blue);
+            cursor: pointer;
+            box-shadow: 0 0 6px rgba(2, 132, 199, 0.5);
+        }
+
+        .btn-group {
+            display: flex;
+            gap: 10px;
+            margin-top: 10px;
+        }
+
+        .btn {
+            flex: 1;
+            padding: 10px;
+            border-radius: 8px;
+            border: none;
+            font-weight: bold;
+            font-size: 0.9rem;
+            cursor: pointer;
+            transition: all 0.2s;
+        }
+
+        .btn-start {
+            background: var(--accent-blue);
+            color: white;
+        }
+
+        .btn-start:hover {
+            background: #0369a1;
+        }
+
+        .btn-reset {
+            background: #64748b;
+            color: white;
+        }
+
+        .btn-reset:hover {
+            background: #475569;
+        }
+
+        .formula-card {
+            background: #f8fafc;
+            border-left: 4px solid var(--accent-blue);
+            padding: 10px 12px;
+            border-radius: 0 8px 8px 0;
+            font-size: 0.85rem;
+            margin-top: 8px;
+            line-height: 1.6;
+        }
+
+        .legend-list {
+            list-style: none;
+            font-size: 0.85rem;
+            display: flex;
+            flex-direction: column;
+            gap: 8px;
+        }
+
+        .legend-item {
+            display: flex;
+            align-items: center;
+            gap: 8px;
+        }
+
+        .dot {
+            width: 12px;
+            height: 12px;
+            border-radius: 50%;
+        }
+
+        @media (max-width: 900px) {
+            .main-grid {
+                grid-template-columns: 1fr;
+            }
+        }
+    </style>
 </head>
-
 <body>
 
-<div class="container">
-
-<h1>
-การเคลื่อนที่ของวัตถุขึ้นในแนวดิ่งภายใต้แรงโน้มถ่วง
-</h1>
-
-<div class="developer-box">
-
-<img
-src="logo.png"
-width="100"
-style="
-margin-bottom:10px;
-">
-
-<br>
-
-<img
-src="developer.jpg"
-width="120"
-height="120"
-style="
-border-radius:50%;
-border:3px solid navy;
-">
-<h3>พัฒนาโดย</h3>
-
-<h2>นายเอกวัฒน์ ทาศรีภู</h2>
-
-<p>โรงเรียนมหาชนะชัยวิทยาคม</p>
-
-<p>กลุ่มสาระวิทยาศาสตร์และเทคโนโลยี</p>
-
-<p>สำนักงานเขตพื้นที่การศึกษามัธยมศึกษาศรีสะเกษ ยโสธร</p>
-
-</div>
-
-<div class="formula-box">
-
-s = ½gt²
-
-<br><br>
-
-v = gt
-
-</div>
-
-<div class="control-panel">
-
-ความเร็วต้น (m/s)
-
-<input
-type="number"
-id="u0"
-value="40"
-min="1"
-max="200">
-
-&nbsp;&nbsp;
-
-ดาวเคราะห์
-
-<select id="planet">
-
-<option value="9.81">
-โลก
-</option>
-
-<option value="1.62">
-ดวงจันทร์
-</option>
-
-<option value="3.71">
-ดาวอังคาร
-</option>
-
-<option value="24.79">
-ดาวพฤหัสบดี
-</option>
-
-</select>
-
-g
-
-<input
-id="g"
-type="number"
-value="9.81"
-step="0.01">
-
-<br>
-
-<button onclick="startSim()">
-เริ่ม
-</button>
-
-<button onclick="pauseSim()">
-หยุด
-</button>
-
-<button onclick="resumeSim()">
-เล่นต่อ
-</button>
-
-<button onclick="stepSim()">
-Step +0.1s
-</button>
-
-<button onclick="resetSim()">
-รีเซ็ต
-</button>
-
-</div>
-
-<div class="canvas-row">
-
-<canvas
-id="scene"
-width="500"
-height="500">
-</canvas>
-
-<canvas
-id="graph"
-width="650"
-height="500">
-</canvas>
-
-</div>
-
-<div class="info-box">
-
-<p>
-เวลา :
-<span id="time">
-0.00
-</span>
-s
-</p>
-
-<p>
-ความเร็ว :
-<span id="velocity">
-0.00
-</span>
-m/s
-</p>
-
-<p>
-ความสูง :
-<span id="heightValue">
-0.00
-</span>
-m
-</p>
-
-<p>
-
-</p>
-
-<p id="equation"></p>
-
-</div>
-
-<h3>
-ตารางข้อมูล
-</h3>
-
-<table>
-
-<thead>
-<tr>
-<th>เวลา (s)</th>
-<th>ความสูง (m)</th>
-<th>ความเร็ว (m/s)</th>
-</tr>
-</thead>
-
-<tbody id="dataTable">
-
-</tbody>
-
-</table>
-
-<script>
-
-const scene =
-document.getElementById("scene");
-
-const ctx =
-scene.getContext("2d");
-
-const graph =
-document.getElementById("graph");
-
-const gctx =
-graph.getContext("2d");
-
-const bg =
-new Image();
-
-bg.src =
-"background.jpg";
-
-const heli =
-new Image();
-
-heli.src =
-"helicopter.png";
-
-let u0=40;
-
-let g=9.81;
-
-let t=0;
-
-let running=false;
-
-let animationId;
-
-let graphData=[];
-
-let maxHeight=0;
-
-let lastTableSecond = -1;
-
-function changePlanet(){
-
-    document
-    .getElementById("g")
-    .value =
-    document
-    .getElementById("planet")
-    .value;
-}
-
-function drawScene(height){
-
-    ctx.clearRect(
-        0,
-        0,
-        scene.width,
-        scene.height
-    );
-
-    if(bg.complete){
-
-        ctx.drawImage(
-            bg,
-            0,
-            0,
-            500,
-            500
-        );
-    }
-
-    if(heli.complete){
-
-        ctx.drawImage(
-            heli,
-            150,
-            20,
-            200,
-            120
-        );
-    }
-
-    // เส้นแนวการเคลื่อนที่
-
-    ctx.setLineDash([5,5]);
-
-    ctx.beginPath();
-
-    ctx.moveTo(
-        250,
-        120
-    );
-
-    ctx.lineTo(
-        250,
-        450
-    );
-
-    ctx.strokeStyle =
-    "white";
-
-    ctx.lineWidth = 2;
-
-    ctx.stroke();
-
-    ctx.setLineDash([]);
-
-    // สเกลความสูง
-
-    let scale =
-    320 / maxHeight;
-
-    // ตำแหน่งวัตถุ
-
-    let y =
-    440 -
-    (height * scale);
-
-    if(y < 120){
-
-        y = 120;
-    }
-
-    if(y > 440){
-
-        y = 440;
-    }
-
-    // วัตถุ
-
-    ctx.fillStyle =
-    "brown";
-
-    ctx.beginPath();
-
-    ctx.arc(
-        250,
-        y,
-        12,
-        0,
-        Math.PI * 2
-    );
-
-    ctx.fill();
-
-    // พื้น
-
-    ctx.fillStyle =
-    "green";
-
-    ctx.fillRect(
-        0,
-        450,
-        500,
-        50
-    );
-
-    // ลายน้ำ
-
-    ctx.fillStyle =
-    "rgba(255,255,255,0.8)";
-
-    ctx.font =
-    "16px Arial";
-
-    ctx.fillText(
-        "© เอกวัฒน์ ทาศรีภู",
-        10,
-        25
-    );
-}
-function updateInfo(
-    height,
-    velocity
-){
-
-    document
-    .getElementById(
-        "time"
-    )
-    .textContent =
-    t.toFixed(2);
-
-    document
-    .getElementById(
-        "velocity"
-    )
-    .textContent =
-    velocity.toFixed(2);
-
-    document
-    .getElementById(
-        "heightValue"
-    )
-    .textContent =
-    height.toFixed(2);
-
-    document
-    .getElementById(
-        "equation"
-    )
-    .innerHTML =
-
-    "h = "
-    + u0.toFixed(1)
-    + "("
-    + t.toFixed(2)
-    + ") − ½("
-    + g.toFixed(2)
-    + ")("
-    + t.toFixed(2)
-    + ")²"
-    +
-
-    "<br>"
-
-    +
-
-    "h = "
-    + height.toFixed(2)
-    + " m"
-
-    +
-
-    "<br>"
-
-    +
-
-    "v = "
-    + velocity.toFixed(2)
-    + " m/s";
-}
-
-function addTableRow(
-    time,
-    height,
-    velocity
-){
-
-    const table =
-    document
-    .getElementById(
-        "dataTable"
-    );
-
-    const row =
-    table.insertRow();
-
-    row.insertCell(0)
-    .innerHTML =
-    time.toFixed(0);
-
-    row.insertCell(1)
-    .innerHTML =
-    height.toFixed(2);
-
-    row.insertCell(2)
-    .innerHTML =
-    velocity.toFixed(2);
-}
-
-function update(){
-
-    if(!running){
-
-        return;
-    }
-
-    t += 0.02;
-
-    let height =
-    calcHeight(t);
-
-    let velocity =
-    calcVelocity(t);
-
-    // ตกกลับถึงพื้น
-
-    if(
-        height <= 0 &&
-        t > 0.05
-    ){
-
-        height = 0;
-
-        running = false;
-
-        drawScene(
-            height
-        );
-
-        updateInfo(
-            height,
-            velocity
-        );
-
-        drawGraph();
-
-        alert(
-            "วัตถุกลับสู่พื้นแล้ว\n\nเวลา = "
-            +
-            t.toFixed(2)
-            +
-            " s"
-        );
-
-        return;
-    }
-
-    drawScene(
-        height
-    );
-
-    updateInfo(
-        height,
-        velocity
-    );
-
-    graphData.push({
-
-        t:t,
-
-        h:height,
-
-        v:velocity
-
-    });
-
-    // บันทึกตารางทุก 1 วินาที
-
-    let currentSecond =
-    Math.floor(t);
-
-    if(
-        currentSecond >
-        lastTableSecond
-    ){
-
-        lastTableSecond =
-        currentSecond;
-
-        addTableRow(
-
-            t,
-
-            height,
-
-            velocity
-
-        );
-    }
-
-    drawGraph();
-
-    if(running){
-
-        animationId =
-        requestAnimationFrame(
-            update
-        );
-    }
-}
-function startSim(){
-
-    u0=
-    parseFloat(
-        document
-        .getElementById(
-            "u0"
-        )
-        .value
-    );
-
-    g=
-    parseFloat(
-        document
-        .getElementById(
-            "planet"
-        )
-        .value
-    );
-
-    t=0;
-
-    graphData=[];
-	lastTableSecond = -1;
-
-    maxHeight=
-    (u0*u0)
-    /
-    (2*g);
-
-    document
-    .getElementById(
-        "dataTable"
-    )
-    .innerHTML="";
-
-    running=true;
-
-    update();
-}
-function calcHeight(time){
-
-    return(
-        u0*time
-        -
-        0.5*g*time*time
-    );
-}
-
-function calcVelocity(time){
-
-    return(
-        u0
-        -
-        g*time
-    );
-}
-function pauseSim(){
-
-    running = false;
-}
-
-function resumeSim(){
-
-    if(running){
-
-        return;
-    }
-
-    running = true;
-
-    update();
-}
-
-function stepSim(){
-
-    if(running){
-        return;
-    }
-
-    t += 0.1;
-
-    let height =
-    calcHeight(t);
-
-    let velocity =
-    calcVelocity(t);
-
-    if(height < 0){
-        height = 0;
-    }
-
-    drawScene(
-        height
-    );
-
-    updateInfo(
-        height,
-        velocity
-    );
-
-    drawGraph();
-}
-
-function resetSim(){
-
-    running = false;
-
-    t = 0;
-
-    lastTableSecond = -1;
-
-    graphData = [];
-
-    document
-.getElementById(
-    "heightValue"
-)
-.textContent =
-"0.00";
-
-    document
-    .getElementById(
-        "velocity"
-    )
-    .textContent =
-    "0.00";
-
-    document
-    .getElementById(
-        "distance"
-    )
-    .textContent =
-    "0.00";
-
-    document
-    .getElementById(
-        "remainHeight"
-    )
-    .textContent =
-    "0.00";
-
-    document
-    .getElementById(
-        "equation"
-    )
-    .innerHTML = "";
-
-    drawScene(0);
-
-    drawGraph();
-}
-function drawGraph(){
-
-    const w =
-    graph.width;
-
-    const h =
-    graph.height;
-
-    gctx.clearRect(
-        0,
-        0,
-        w,
-        h
-    );
-
-    // เวลารวมของการเคลื่อนที่
-
-    let totalTime =
-    (2 * u0) / g;
-
-    if(totalTime < 1){
-
-        totalTime = 1;
-    }
-
-    // กริด
-
-    gctx.strokeStyle =
-    "#dddddd";
-
-    gctx.lineWidth = 1;
-
-    for(
-        let x=0;
-        x<=w;
-        x+=50
-    ){
-
-        gctx.beginPath();
-
-        gctx.moveTo(
-            x,
-            0
-        );
-
-        gctx.lineTo(
-            x,
-            h
-        );
-
-        gctx.stroke();
-    }
-
-    for(
-        let y=0;
-        y<=h;
-        y+=40
-    ){
-
-        gctx.beginPath();
-
-        gctx.moveTo(
-            0,
-            y
-        );
-
-        gctx.lineTo(
-            w,
-            y
-        );
-
-        gctx.stroke();
-    }
-
-    // แกน
-
-    gctx.strokeStyle =
-    "black";
-
-    gctx.lineWidth = 2;
-
-    gctx.beginPath();
-
-    gctx.moveTo(
-        50,
-        20
-    );
-
-    gctx.lineTo(
-        50,
-        h-50
-    );
-
-    gctx.lineTo(
-        w-20,
-        h-50
-    );
-
-    gctx.stroke();
-
-    // ตัวเลขแกน X
-
-    gctx.fillStyle =
-    "black";
-
-    gctx.font =
-    "14px Arial";
-
-    for(
-        let i=0;
-        i<=10;
-        i++
-    ){
-
-        let x =
-        50 +
-        i *
-        ((w-70)/10);
-
-        let value =
-        (totalTime/10)
-        * i;
-
-        gctx.fillText(
-            value.toFixed(1),
-            x-10,
-            h-25
-        );
-    }
-
-    // ตัวเลขแกน Y
-
-    for(
-        let i=0;
-        i<=10;
-        i++
-    ){
-
-        let y =
-        h - 50 -
-        i *
-        ((h-70)/10);
-
-        let value =
-        (maxHeight/10)
-        * i;
-
-        gctx.fillText(
-            value.toFixed(0),
-            10,
-            y+5
-        );
-    }
-
-    // ชื่อแกน
-
-    gctx.fillText(
-        "เวลา (s)",
-        w-120,
-        h-10
-    );
-
-    gctx.save();
-
-    gctx.translate(
-        20,
-        150
-    );
-
-    gctx.rotate(
-        -Math.PI/2
-    );
-
-    gctx.fillText(
-        "ความสูง (m)",
-        0,
-        0
-    );
-
-    gctx.restore();
-
-    // กราฟความสูง
-
-    gctx.strokeStyle =
-    "blue";
-
-    gctx.lineWidth = 3;
-
-    gctx.beginPath();
-
-    for(
-        let i=0;
-        i<graphData.length;
-        i++
-    ){
-
-        let x =
-        50 +
-        (
-            graphData[i].t
-            / totalTime
-        )
-        *
-        (w-70);
-
-        let y =
-        h - 50 -
-        (
-            graphData[i].h
-            / maxHeight
-        )
-        *
-        (h-70);
-
-        if(i===0){
-
-            gctx.moveTo(
-                x,
-                y
-            );
+    <div class="container">
+        <header>
+            <h1>การเคลื่อนที่ของวัตถุขึ้นในแนวดิ่งภายใต้แรงโน้มถ่วง</h1>
+        </header>
+
+        <div class="developer-box">
+            สื่อการเรียนรู้จำลองทางฟิสิกส์ (Physics Interactive Simulation)<br>
+            พัฒนาโดย <strong>หมวดวิทยาศาสตร์และเทคโนโลยี</strong>
+        </div>
+
+        <div class="main-grid">
+            <!-- Canvas Display Area -->
+            <div class="canvas-card">
+                <canvas id="simCanvas" width="550" height="520"></canvas>
+                
+                <div class="telemetry-overlay">
+                    <div class="telemetry-item">เวลา (t): <span id="txtTime">0.00</span> s</div>
+                    <div class="telemetry-item">ระยะสูง (y): <span id="txtY">0.00</span> m</div>
+                    <div class="telemetry-item">ความเร็ว (v): <span id="txtV">0.00</span> m/s</div>
+                    <div class="telemetry-item">จุดสูงสุด (h_max): <span id="txtHmax">0.00</span> m</div>
+                </div>
+            </div>
+
+            <!-- Sidebar Control Panel -->
+            <div class="sidebar">
+                <div class="panel">
+                    <div class="panel-title">⚙️ ตั้งค่าพารามิเตอร์ (Controls)</div>
+                    
+                    <div class="control-group">
+                        <label>
+                            <span>ความเร็วต้น (u):</span>
+                            <span class="val-badge" id="uVal">30 m/s</span>
+                        </label>
+                        <input type="range" id="uSlider" min="5" max="50" value="30" step="1" oninput="updateParams()">
+                    </div>
+
+                    <div class="control-group">
+                        <label>
+                            <span>ความสูงเริ่มต้น (y₀):</span>
+                            <span class="val-badge" id="y0Val">0 m</span>
+                        </label>
+                        <input type="range" id="y0Slider" min="0" max="100" value="0" step="5" oninput="updateParams()">
+                    </div>
+
+                    <div class="control-group">
+                        <label>
+                            <span>ความเร่งเนื่องจากแรงโน้มถ่วง (g):</span>
+                            <span class="val-badge" id="gVal">9.8 m/s²</span>
+                        </label>
+                        <input type="range" id="gSlider" min="1.6" max="20" value="9.8" step="0.1" oninput="updateParams()">
+                    </div>
+
+                    <div class="btn-group">
+                        <button class="btn btn-start" id="btnPlay" onclick="togglePlay()">🚀 เริ่มจำลอง</button>
+                        <button class="btn btn-reset" onclick="resetSim()">🔄 รีเซ็ต</button>
+                    </div>
+                </div>
+
+                <div class="panel">
+                    <div class="panel-title">📊 สัญลักษณ์และเวกเตอร์</div>
+                    <ul class="legend-list">
+                        <li class="legend-item">
+                            <div class="dot" style="background: #ef4444;"></div>
+                            <span><b>วัตถุ (Ball):</b> เคลื่อนที่ตามแรงโน้มถ่วง</span>
+                        </li>
+                        <li class="legend-item">
+                            <div class="dot" style="background: #0284c7;"></div>
+                            <span><b>ลูกศรเวกเตอร์ความเร็ว (v):</b> ชี้ขึ้น (บวก) / ชี้ลง (ลบ)</span>
+                        </li>
+                        <li class="legend-item">
+                            <div class="dot" style="background: #f59e0b;"></div>
+                            <span><b>เส้นประ:</b> แสดงตำแหน่งจุดสูงสุด ($h_{\text{max}}$)</span>
+                        </li>
+                    </ul>
+                </div>
+
+                <div class="panel">
+                    <div class="panel-title">📐 สมการฟิสิกส์ที่เกี่ยวข้อง</div>
+                    <div class="formula-card">
+                        • $v = u - gt$<br>
+                        • $y = y_0 + ut - \frac{1}{2}gt^2$<br>
+                        • $v^2 = u^2 - 2g(y - y_0)$<br>
+                        • $h_{\text{max}} = y_0 + \frac{u^2}{2g}$
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        const canvas = document.getElementById('simCanvas');
+        const ctx = canvas.getContext('2d');
+
+        // Physics State Variables
+        let u = 30;         // Initial velocity (m/s)
+        let y0 = 0;         // Initial height (m)
+        let g = 9.8;        // Gravity (m/s²)
+        let t = 0;          // Current time (s)
+        let isRunning = false;
+        let animId = null;
+
+        // Visual Scale Constants
+        const GROUND_Y = 420; // Canvas Y position for ground (pixels)
+        const SCALE = 2.5;    // Pixels per meter
+
+        function updateParams() {
+            u = parseFloat(document.getElementById('uSlider').value);
+            y0 = parseFloat(document.getElementById('y0Slider').value);
+            g = parseFloat(document.getElementById('gSlider').value);
+
+            document.getElementById('uVal').innerText = u + ' m/s';
+            document.getElementById('y0Val').innerText = y0 + ' m';
+            document.getElementById('gVal').innerText = g + ' m/s²';
+
+            if (!isRunning) {
+                resetSim();
+            }
         }
-        else{
 
-            gctx.lineTo(
-                x,
-                y
-            );
+        function togglePlay() {
+            if (isRunning) {
+                isRunning = false;
+                document.getElementById('btnPlay').innerText = '▶️ เล่นต่อ';
+            } else {
+                // If hit ground, reset before playing
+                const currentY = y0 + u * t - 0.5 * g * t * t;
+                if (currentY <= 0 && t > 0) {
+                    resetSim();
+                }
+                isRunning = true;
+                document.getElementById('btnPlay').innerText = '⏸️ พักการทำงาน';
+                lastTime = performance.now();
+                animate();
+            }
         }
-    }
 
-    gctx.stroke();
+        function resetSim() {
+            isRunning = false;
+            if (animId) cancelAnimationFrame(animId);
+            t = 0;
+            document.getElementById('btnPlay').innerText = '🚀 เริ่มจำลอง';
+            updateTelemetry(0, y0, u);
+            draw();
+        }
 
-    // จุดข้อมูล
+        function updateTelemetry(currentTime, currentY, currentV) {
+            const hMax = y0 + (u * u) / (2 * g);
+            document.getElementById('txtTime').innerText = currentTime.toFixed(2);
+            document.getElementById('txtY').innerText = Math.max(0, currentY).toFixed(2);
+            document.getElementById('txtV').innerText = currentV.toFixed(2);
+            document.getElementById('txtHmax').innerText = hMax.toFixed(2);
+        }
 
-    gctx.fillStyle =
-    "red";
+        let lastTime = performance.now();
 
-    for(
-        let i=0;
-        i<graphData.length;
-        i++
-    ){
+        function animate() {
+            if (!isRunning) return;
 
-        let x =
-        50 +
-        (
-            graphData[i].t
-            / totalTime
-        )
-        *
-        (w-70);
+            const now = performance.now();
+            const dt = (now - lastTime) / 1000;
+            lastTime = now;
 
-        let y =
-        h - 50 -
-        (
-            graphData[i].h
-            / maxHeight
-        )
-        *
-        (h-70);
+            // Advance physics time (Speed scale 1x)
+            t += dt;
 
-        gctx.beginPath();
+            // Physics Calculations
+            let currentY = y0 + u * t - 0.5 * g * t * t;
+            let currentV = u - g * t;
 
-        gctx.arc(
-            x,
-            y,
-            3,
-            0,
-            Math.PI*2
-        );
+            // Check ground hit condition
+            if (currentY <= 0) {
+                currentY = 0;
+                // Calculate exact time to ground
+                const totalTime = (u + Math.sqrt(u * u + 2 * g * y0)) / g;
+                t = totalTime;
+                currentV = u - g * t;
+                isRunning = false;
+                document.getElementById('btnPlay').innerText = '🚀 เริ่มใหม่';
+            }
 
-        gctx.fill();
-    }
-}
-bg.onload = function(){
+            updateTelemetry(t, currentY, currentV);
+            draw();
 
-    drawScene(0);
+            if (isRunning) {
+                animId = requestAnimationFrame(animate);
+            }
+        }
 
-    drawGraph();
-};
+        function drawRuler() {
+            ctx.strokeStyle = '#94a3b8';
+            ctx.lineWidth = 1;
+            ctx.fillStyle = '#475569';
+            ctx.font = '11px sans-serif';
 
-</script>
+            // Draw meter ticks every 10 meters
+            for (let m = 0; m <= 150; m += 10) {
+                let canvasY = GROUND_Y - (m * SCALE);
+                if (canvasY < 20) break;
 
+                ctx.beginPath();
+                ctx.moveTo(40, canvasY);
+                ctx.lineTo(50, canvasY);
+                ctx.stroke();
+
+                ctx.fillText(m + ' m', 10, canvasY + 4);
+            }
+        }
+
+        function draw() {
+            ctx.clearRect(0, 0, canvas.width, canvas.height);
+
+            // 1. Draw Height Grid / Ruler
+            drawRuler();
+
+            // 2. Physics values for rendering
+            let currentY = y0 + u * t - 0.5 * g * t * t;
+            if (currentY < 0) currentY = 0;
+            let currentV = u - g * t;
+            let hMax = y0 + (u * u) / (2 * g);
+
+            let ballCanvasX = 275;
+            let ballCanvasY = GROUND_Y - (currentY * SCALE);
+            let hMaxCanvasY = GROUND_Y - (hMax * SCALE);
+
+            // 3. Draw Max Height Line (if above initial height)
+            if (hMaxCanvasY > 20) {
+                ctx.strokeStyle = '#f59e0b';
+                ctx.lineWidth = 1.5;
+                ctx.setLineDash([6, 6]);
+                ctx.beginPath();
+                ctx.moveTo(100, hMaxCanvasY);
+                ctx.lineTo(450, hMaxCanvasY);
+                ctx.stroke();
+                ctx.setLineDash([]);
+
+                ctx.fillStyle = '#d97706';
+                ctx.font = 'bold 12px sans-serif';
+                ctx.fillText(`จุดสูงสุด h_max = ${hMax.toFixed(1)} m`, 310, hMaxCanvasY - 6);
+            }
+
+            // 4. Draw Trajectory Line (Trail)
+            ctx.strokeStyle = 'rgba(2, 132, 199, 0.3)';
+            ctx.lineWidth = 2;
+            ctx.beginPath();
+            ctx.moveTo(ballCanvasX, GROUND_Y - (y0 * SCALE));
+            ctx.lineTo(ballCanvasX, ballCanvasY);
+            ctx.stroke();
+
+            // 5. Draw Velocity Vector Arrow
+            if (currentY > 0 || t === 0) {
+                let arrowLen = currentV * 1.2; // Scale arrow length
+                ctx.strokeStyle = '#0284c7';
+                ctx.fillStyle = '#0284c7';
+                ctx.lineWidth = 3;
+
+                ctx.beginPath();
+                ctx.moveTo(ballCanvasX, ballCanvasY);
+                ctx.lineTo(ballCanvasX, ballCanvasY - arrowLen);
+                ctx.stroke();
+
+                // Arrowhead
+                let headDir = currentV >= 0 ? -1 : 1;
+                ctx.beginPath();
+                ctx.moveTo(ballCanvasX, ballCanvasY - arrowLen);
+                ctx.lineTo(ballCanvasX - 5, ballCanvasY - arrowLen + (8 * headDir));
+                ctx.lineTo(ballCanvasX + 5, ballCanvasY - arrowLen + (8 * headDir));
+                ctx.closePath();
+                ctx.fill();
+            }
+
+            // 6. Draw Ball Object
+            ctx.beginPath();
+            ctx.arc(ballCanvasX, ballCanvasY, 14, 0, Math.PI * 2);
+            ctx.fillStyle = '#ef4444';
+            ctx.shadowColor = 'rgba(0, 0, 0, 0.2)';
+            ctx.shadowBlur = 8;
+            ctx.fill();
+            ctx.shadowBlur = 0;
+
+            ctx.strokeStyle = '#b91c1c';
+            ctx.lineWidth = 2;
+            ctx.stroke();
+
+            // Inner ball label
+            ctx.fillStyle = '#ffffff';
+            ctx.font = 'bold 10px sans-serif';
+            ctx.textAlign = 'center';
+            ctx.textBaseline = 'middle';
+            ctx.fillText('m', ballCanvasX, ballCanvasY);
+        }
+
+        // Initialize display
+        updateParams();
+    </script>
 </body>
 </html>
