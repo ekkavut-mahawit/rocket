@@ -4,7 +4,7 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 
-<title>การเคลื่อนที่ของวัตถุขึ้นในแนวดิ่งภายใต้แรงโน้มถ่วง</title>
+<title>การเคลื่อนที่ของวัตถุในแนวดิ่งภายใต้แรงโน้มถ่วง</title>
 
 <style>
 
@@ -109,7 +109,7 @@ thead{
 <div class="container">
 
 <h1>
-การเคลื่อนที่ของวัตถุขึ้นในแนวดิ่งภายใต้แรงโน้มถ่วง
+การเคลื่อนที่ของวัตถุในแนวดิ่งภายใต้แรงโน้มถ่วง
 </h1>
 
 <div class="developer-box">
@@ -146,11 +146,12 @@ s = ut - ½gt²
 <div class="control-panel">
 
 ความเร็วเริ่มต้น u (m/s)
-<input id="u" type="number" value="20" min="1" step="1">
+<input id="u" type="number" value="20" min="0" step="1">
 
-ความสูงเริ่มต้น (m)
+ความสูงเริ่มต้น h₀ (m)
 <input id="height" type="number" value="0" min="0" step="1">
 
+ดาวเคราะห์
 <select id="planet" onchange="changePlanet()">
 <option value="9.81">โลก (g = 9.81 m/s²)</option>
 <option value="1.62">ดวงจันทร์ (g = 1.62 m/s²)</option>
@@ -158,7 +159,7 @@ s = ut - ½gt²
 <option value="24.79">ดาวพฤหัสบดี (g = 24.79 m/s²)</option>
 </select>
 
-g
+g (m/s²)
 <input id="g" type="number" value="9.81" step="0.01">
 
 <br>
@@ -215,6 +216,13 @@ const ctx = scene.getContext("2d");
 const graph = document.getElementById("graph");
 const gctx = graph.getContext("2d");
 
+// โหลดรูปภาพภายนอก
+const bg = new Image();
+bg.src = "background.jpg";
+
+const heli = new Image();
+heli.src = "helicopter.png";
+
 let u = 20;
 let h0 = 0;
 let g = 9.81;
@@ -238,18 +246,20 @@ function getMaxHeight() {
     return h0 + (u * u) / (2 * g);
 }
 
-// วาดลูกศรเวกเตอร์ความเร็ว v
+// วาดเวกเตอร์ความเร็ว v (ลูกศรชี้ขึ้น/ลง พร้อมตัวเลข)
 function drawVelocityVector(x, y, v) {
-    if (Math.abs(v) < 0.1) return; // เมื่อความเร็วเข้าใกล้ 0 ไม่ต้องวาดลูกศร
+    if (Math.abs(v) < 0.05) return;
 
-    let scale = 2.5; // สเกลปรับความยาวลูกศร
-    let arrowLen = v * scale; 
+    let scale = 2.2;
+    let arrowLen = Math.min(Math.abs(v) * scale, 140); 
+    let isUp = v > 0;
+    let color = isUp ? "#16a34a" : "#dc2626"; // เขียว = ชี้ขึ้น, แดง = ชี้ลง
+
+    let direction = isUp ? -1 : 1; 
     let startY = y;
-    let endY = y - arrowLen; // ใน Canvas ค่า Y น้อยลงคือชี้ขึ้นข้างบน
+    let endY = y + (direction * arrowLen);
 
-    let color = v > 0 ? "#16a34a" : "#dc2626"; // เขียว = ขึ้น, แดง = ลง
-
-    // เส้นลำตัวลูกศร
+    // วาดเส้นลูกศร
     ctx.strokeStyle = color;
     ctx.lineWidth = 4;
     ctx.beginPath();
@@ -257,38 +267,47 @@ function drawVelocityVector(x, y, v) {
     ctx.lineTo(x, endY);
     ctx.stroke();
 
-    // หัวลูกศร
+    // วาดหัวลูกศร
     let headLen = 10;
-    let direction = v > 0 ? 1 : -1;
-
     ctx.fillStyle = color;
     ctx.beginPath();
     ctx.moveTo(x, endY);
-    ctx.lineTo(x - 7, endY + (direction * headLen));
-    ctx.lineTo(x + 7, endY + (direction * headLen));
+    ctx.lineTo(x - 7, endY - (direction * headLen));
+    ctx.lineTo(x + 7, endY - (direction * headLen));
     ctx.closePath();
     ctx.fill();
 
-    // ข้อความระบุเวกเตอร์ v
+    // ตัวเลขกำกับค่าความเร็วเรียลไทม์
     ctx.fillStyle = color;
     ctx.font = "bold 14px Arial";
-    ctx.fillText("v = " + v.toFixed(1) + " m/s", x + 18, (startY + endY) / 2);
+    ctx.fillText("v = " + v.toFixed(2) + " m/s", x + 18, (startY + endY) / 2);
 }
 
 function drawScene(currentH, currentV = 0){
     ctx.clearRect(0, 0, scene.width, scene.height);
 
-    // วาดพื้นดิน
-    ctx.fillStyle = "#8d5b4c";
-    ctx.fillRect(0, 450, scene.width, 50);
+    // 1. วาดรูปพื้นหลัง background.jpg
+    if(bg.complete && bg.naturalWidth !== 0){
+        ctx.drawImage(bg, 0, 0, 500, 500);
+    } else {
+        ctx.fillStyle = "#e0f2fe";
+        ctx.fillRect(0, 0, 500, 450);
+        ctx.fillStyle = "#8d5b4c";
+        ctx.fillRect(0, 450, 500, 50);
+    }
 
-    // วาดเส้นแนวการเคลื่อนที่
+    // 2. วาดรูปเฮลิคอปเตอร์ helicopter.png
+    if(heli.complete && heli.naturalWidth !== 0){
+        ctx.drawImage(heli, 150, 20, 200, 120);
+    }
+
+    // 3. วาดเส้นแนวการเคลื่อนที่
     ctx.setLineDash([5,5]);
     ctx.beginPath();
     ctx.moveTo(250, 50);
     ctx.lineTo(250, 450);
-    ctx.strokeStyle = "#aaa";
-    ctx.lineWidth = 1;
+    ctx.strokeStyle = "white";
+    ctx.lineWidth = 1.5;
     ctx.stroke();
     ctx.setLineDash([]);
 
@@ -297,10 +316,10 @@ function drawScene(currentH, currentV = 0){
 
     let yPixel = 450 - (currentH * scale);
 
-    // วาดเวกเตอร์ความเร็ว (ชี้ขึ้น/ชี้ลง)
+    // 4. วาดเวกเตอร์ความเร็ว
     drawVelocityVector(250, yPixel - 12, currentV);
 
-    // วาดวัตถุ (ลูกบอล)
+    // 5. วาดวัตถุ (ลูกบอล)
     ctx.beginPath();
     ctx.arc(250, yPixel - 12, 12, 0, Math.PI * 2);
     ctx.fillStyle = "#2563eb";
@@ -309,8 +328,8 @@ function drawScene(currentH, currentV = 0){
     ctx.lineWidth = 2;
     ctx.stroke();
 
-    // เครดิตผู้พัฒนา
-    ctx.fillStyle = "rgba(0,0,0,0.7)";
+    // 6. เครดิตผู้พัฒนา
+    ctx.fillStyle = "rgba(0,0,0,0.8)";
     ctx.font = "16px Arial";
     ctx.fillText("© เอกวัฒน์ ทาศรีภู", 10, 25);
 }
@@ -356,12 +375,14 @@ function update(){
 
     graphData.push({ t: t, s: s, v: v });
 
+    // บันทึกจุดสูงสุด (v = 0)
     if(t >= tPeak && !recordedPeak && t < tLand){
         recordedPeak = true;
         let sPeak = (u * u) / (2 * g);
         addTableRow(tPeak, sPeak, h0 + sPeak, 0);
     }
 
+    // บันทึก ณ ทุกๆ วินาทีเต็ม
     let currentSecond = Math.floor(t);
     if(currentSecond > lastTableSecond && t < tLand){
         lastTableSecond = currentSecond;
@@ -543,8 +564,12 @@ function drawGraph(){
     }
 }
 
-drawScene(parseFloat(document.getElementById("height").value), parseFloat(document.getElementById("u").value));
-drawGraph();
+bg.onload = function(){
+    u = parseFloat(document.getElementById("u").value);
+    h0 = parseFloat(document.getElementById("height").value);
+    drawScene(h0, u);
+    drawGraph();
+};
 
 </script>
 
