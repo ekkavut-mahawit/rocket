@@ -35,324 +35,491 @@ h1{
     margin-bottom:15px;
 }
 
-.panel {
-    background: white;
-    padding: 20px;
-    border-radius: 10px;
-    box-shadow: 0 0 10px rgba(0,0,0,0.1);
-    margin-bottom: 20px;
-    text-align: left;
+.control-panel{
+    background:white;
+    padding:15px;
+    border-radius:10px;
+    margin-bottom:15px;
+    box-shadow:0 0 10px rgba(0,0,0,0.15);
 }
 
-.panel-title {
-    color: #003366;
-    margin-top: 0;
-    margin-bottom: 15px;
-    border-bottom: 2px solid #e8eef5;
-    padding-bottom: 8px;
-    text-align: center;
+input,
+select,
+button{
+    padding:8px;
+    margin:4px;
+    font-size:16px;
 }
 
-.control-grid {
-    display: flex;
-    justify-content: center;
-    gap: 20px;
-    flex-wrap: wrap;
-    margin-bottom: 10px;
+button{
+    cursor:pointer;
 }
 
-.control-item {
-    display: flex;
-    flex-direction: column;
-    align-items: center;
-    font-weight: bold;
-    color: #003366;
+.canvas-row{
+    display:flex;
+    flex-wrap:wrap;
+    justify-content:center;
+    gap:20px;
 }
 
-.control-item label {
-    margin-bottom: 5px;
-    font-size: 0.95rem;
+canvas{
+    background:white;
+    border:2px solid #444;
 }
 
-.control-item input {
-    padding: 8px;
-    border-radius: 6px;
-    border: 1px solid #cbd5e1;
-    width: 110px;
-    text-align: center;
-    font-size: 1rem;
+.info-box{
+    margin-top:15px;
+    background:white;
+    padding:10px;
+    border-radius:10px;
+    box-shadow:0 0 10px rgba(0,0,0,0.15);
 }
 
-.summary-cards {
-    display: grid;
-    grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
-    gap: 15px;
-    margin-bottom: 20px;
+.formula-box{
+    background:#fff8c6;
+    padding:10px;
+    border-radius:10px;
+    width:280px;
+    margin:10px auto;
+    font-size:18px;
+    font-weight:bold;
 }
 
-.card {
-    background: #f8fafc;
-    border-left: 4px solid #003366;
-    padding: 12px 15px;
-    border-radius: 6px;
-    box-shadow: 0 2px 4px rgba(0,0,0,0.05);
+table{
+    margin:20px auto;
+    border-collapse:collapse;
+    min-width: 400px;
 }
 
-.card-title {
-    font-size: 0.85rem;
-    color: #64748b;
-    margin-bottom: 4px;
+th,td{
+    border:1px solid #999;
+    padding:8px 15px;
 }
 
-.card-value {
-    font-size: 1.25rem;
-    font-weight: bold;
-    color: #003366;
+thead{
+    background:#dce8ff;
 }
-
-.table-wrapper {
-    overflow-x: auto;
-}
-
-table {
-    width: 100%;
-    border-collapse: collapse;
-    background: white;
-    border-radius: 8px;
-    overflow: hidden;
-    box-shadow: 0 2px 8px rgba(0,0,0,0.08);
-}
-
-th, td {
-    padding: 10px 14px;
-    border: 1px solid #e2e8f0;
-    text-align: center;
-    font-size: 0.95rem;
-}
-
-th {
-    background-color: #003366;
-    color: white;
-    font-weight: 600;
-}
-
-tr:nth-child(even) {
-    background-color: #f8fafc;
-}
-
-tr.peak-row {
-    background-color: #fef3c7 !important;
-    font-weight: bold;
-    color: #b45309;
-}
-
-tr.ground-row {
-    background-color: #fee2e2 !important;
-    font-weight: bold;
-    color: #b91c1c;
-}
-
-.badge {
-    padding: 3px 8px;
-    border-radius: 12px;
-    font-size: 0.85rem;
-    font-weight: bold;
-}
-
-.badge-up { background: #dbeafe; color: #1e40af; }
-.badge-peak { background: #fef3c7; color: #b45309; }
-.badge-down { background: #e0e7ff; color: #3730a3; }
-.badge-ground { background: #fee2e2; color: #991b1b; }
 
 </style>
+
 </head>
+
 <body>
 
 <div class="container">
-    <h1>การเคลื่อนที่ของวัตถุขึ้นในแนวดิ่งภายใต้แรงโน้มถ่วง</h1>
 
-    <div class="developer-box">
-        สื่อการเรียนรู้แบบคำนวณตารางทางฟิสิกส์<br>
-        พัฒนาโดย <strong>หมวดวิทยาศาสตร์และเทคโนโลยี</strong>
-    </div>
+<h1>
+การเคลื่อนที่ของวัตถุขึ้นในแนวดิ่งภายใต้แรงโน้มถ่วง
+</h1>
 
-    <!-- แผงตั้งค่าพารามิเตอร์ -->
-    <div class="panel">
-        <h2 class="panel-title">⚙️ กำหนดค่าการคำนวณ (Parameters)</h2>
-        <div class="control-grid">
-            <div class="control-item">
-                <label for="uInput">ความเร็วต้น u (m/s)</label>
-                <input type="number" id="uInput" value="30" step="1" oninput="calculateTable()">
-            </div>
-            <div class="control-item">
-                <label for="y0Input">ความสูงเริ่มต้น y₀ (m)</label>
-                <input type="number" id="y0Input" value="0" min="0" step="1" oninput="calculateTable()">
-            </div>
-            <div class="control-item">
-                <label for="gInput">แรงโน้มถ่วง g (m/s²)</label>
-                <input type="number" id="gInput" value="10" step="0.1" oninput="calculateTable()">
-            </div>
-            <div class="control-item">
-                <label for="stepInput">ช่วงเวลา Δt (s)</label>
-                <input type="number" id="stepInput" value="1" min="0.1" max="5" step="0.1" oninput="calculateTable()">
-            </div>
-        </div>
-    </div>
+<div class="developer-box">
 
-    <!-- สรุปผลการคำนวณสำคัญ -->
-    <div class="summary-cards">
-        <div class="card">
-            <div class="card-title">เวลาถึงจุดสูงสุด (t_peak)</div>
-            <div class="card-value" id="resTpeak">0.00 s</div>
-        </div>
-        <div class="card">
-            <div class="card-title">ระยะสูงสุดจากพื้น (h_max)</div>
-            <div class="card-value" id="resHmax">0.00 m</div>
-        </div>
-        <div class="card">
-            <div class="card-title">เวลารวมในอากาศ (t_total)</div>
-            <div class="card-value" id="resTtotal">0.00 s</div>
-        </div>
-        <div class="card">
-            <div class="card-title">ความเร็วขณะกระทบพื้น (v_impact)</div>
-            <div class="card-value" id="resVimpact">0.00 m/s</div>
-        </div>
-    </div>
+<img
+src="logo.png"
+width="100"
+style="margin-bottom:10px;"
+alt="โลโก้">
 
-    <!-- ตารางแสดงผลการคำนวณ Step-by-Step -->
-    <div class="panel">
-        <h2 class="panel-title">📊 ตารางวิเคราะห์การเคลื่อนที่ตามช่วงเวลา</h2>
-        <div class="table-wrapper">
-            <table>
-                <thead>
-                    <tr>
-                        <th>ลำดับ</th>
-                        <th>เวลา t (s)</th>
-                        <th>การกระจัด Δy (m)</th>
-                        <th>ความสูงจากพื้น y (m)</th>
-                        <th>ความเร็ว v (m/s)</th>
-                        <th>ขนาดความเร็ว |v| (m/s)</th>
-                        <th>สถานะการเคลื่อนที่</th>
-                    </tr>
-                </thead>
-                <tbody id="calcTableBody">
-                    <!-- โค้ด JavaScript จะสร้างแถวตารางตรงนี้ -->
-                </tbody>
-            </table>
-        </div>
-    </div>
+<br>
+
+<img
+src="developer.jpg"
+width="120"
+height="120"
+style="border-radius:50%; border:3px solid navy;"
+alt="ผู้พัฒนา">
+
+<h3>พัฒนาโดย</h3>
+<h2>นายเอกวัฒน์ ทาศรีภู</h2>
+<p>โรงเรียนมหาชนะชัยวิทยาคม</p>
+<p>กลุ่มสาระวิทยาศาสตร์และเทคโนโลยี</p>
+<p>สำนักงานเขตพื้นที่การศึกษามัธยมศึกษาศรีสะเกษ ยโสธร</p>
+
 </div>
 
+<div class="formula-box">
+v = u - gt
+<br><br>
+s = ut - ½gt²
+</div>
+
+<div class="control-panel">
+
+ความเร็วเริ่มต้น u (m/s)
+<input id="u" type="number" value="20" min="1" step="1">
+
+ความสูงเริ่มต้น (m)
+<input id="height" type="number" value="0" min="0" step="1">
+
+<select id="planet" onchange="changePlanet()">
+<option value="9.81">โลก (g = 9.81 m/s²)</option>
+<option value="1.62">ดวงจันทร์ (g = 1.62 m/s²)</option>
+<option value="3.71">ดาวอังคาร (g = 3.71 m/s²)</option>
+<option value="24.79">ดาวพฤหัสบดี (g = 24.79 m/s²)</option>
+</select>
+
+g
+<input id="g" type="number" value="9.81" step="0.01">
+
+<br>
+
+<button onclick="startSim()">เริ่ม</button>
+<button onclick="pauseSim()">หยุด</button>
+<button onclick="resumeSim()">เล่นต่อ</button>
+<button onclick="stepSim()">Step +0.1s</button>
+<button onclick="resetSim()">รีเซ็ต</button>
+
+</div>
+
+<div class="canvas-row">
+
+<canvas id="scene" width="500" height="500"></canvas>
+<canvas id="graph" width="650" height="500"></canvas>
+
+</div>
+
+<div class="info-box">
+
+<p>เวลา : <span id="time">0.00</span> s</p>
+<p>ความเร็ว : <span id="velocity">0.00</span> m/s</p>
+<p>การกระจัด (s) : <span id="distance">0.00</span> m</p>
+<p>ความสูงจากพื้น : <span id="currentHeight">0.00</span> m</p>
+<p id="equation"></p>
+
+</div>
+
+<h3>ตารางข้อมูลการเคลื่อนที่</h3>
+
+<table>
+
+<thead>
+<tr>
+<th>เวลา (s)</th>
+<th>การกระจัด s (m)</th>
+<th>ความสูงจากพื้น (m)</th>
+<th>ความเร็ว v (m/s)</th>
+</tr>
+</thead>
+
+<tbody id="dataTable">
+
+</tbody>
+
+</table>
+
 <script>
-    function calculateTable() {
-        // 1. รับค่าจากฟอร์ม
-        const u = parseFloat(document.getElementById('uInput').value) || 0;
-        const y0 = Math.max(0, parseFloat(document.getElementById('y0Input').value) || 0);
-        const g = parseFloat(document.getElementById('gInput').value) || 10;
-        const dt = parseFloat(document.getElementById('stepInput').value) || 1;
 
-        if (g <= 0 || dt <= 0) return;
+const scene = document.getElementById("scene");
+const ctx = scene.getContext("2d");
 
-        // 2. คำนวณค่าทางฟิสิกส์แม่นยำ
-        // t_peak = u / g (เฉพาะกรณีโยนขึ้น u > 0)
-        const tPeak = u > 0 ? u / g : 0;
-        
-        // h_max = y0 + u^2 / (2g)
-        const hMax = y0 + (u > 0 ? (u * u) / (2 * g) : 0);
-        
-        // แก้สมการ y0 + ut - 0.5gt^2 = 0 เพื่อหาเวลาตกพื้น
-        const discriminant = (u * u) + (2 * g * y0);
-        const tTotal = discriminant >= 0 ? (u + Math.sqrt(discriminant)) / g : 0;
-        const vImpact = u - (g * tTotal);
+const graph = document.getElementById("graph");
+const gctx = graph.getContext("2d");
 
-        // อัปเดตการแสดงผลในส่วนสรุป
-        const formatDecimal = (num) => (Math.abs(num % 1) < 1e-5 ? num.toFixed(0) : num.toFixed(2));
+let u = 20;
+let h0 = 0;
+let g = 9.81;
+let t = 0;
 
-        document.getElementById('resTpeak').innerText = formatDecimal(tPeak) + ' s';
-        document.getElementById('resHmax').innerText = formatDecimal(hMax) + ' m';
-        document.getElementById('resTtotal').innerText = formatDecimal(tTotal) + ' s';
-        document.getElementById('resVimpact').innerText = formatDecimal(vImpact) + ' m/s';
+let running = false;
+let animationId = null;
+let graphData = [];
+let lastTableSecond = -1;
+let recordedPeak = false;
 
-        // 3. สร้างชุดเวลา (Time Points) แบบแม่นยำ ป้องกัน Floating-Point Drift
-        let timeSet = new Set();
-        let currentT = 0;
+function changePlanet(){
+    document.getElementById("g").value = document.getElementById("planet").value;
+}
 
-        while (currentT < tTotal) {
-            timeSet.add(Math.round(currentT * 10000) / 10000);
-            currentT += dt;
-        }
+// คำนวณเวลาที่ตกถึงพื้น
+function getLandingTime() {
+    return (u + Math.sqrt(u * u + 2 * g * h0)) / g;
+}
 
-        // แทรกจุดเวลาสำคัญ (tPeak และ tTotal) ลงในชุดข้อมูล
-        if (tPeak > 0 && tPeak < tTotal) {
-            timeSet.add(Math.round(tPeak * 10000) / 10000);
-        }
-        if (tTotal >= 0) {
-            timeSet.add(Math.round(tTotal * 10000) / 10000);
-        }
+// คำนวณความสูงสูงสุดเหนือพื้น
+function getMaxHeight() {
+    return h0 + (u * u) / (2 * g);
+}
 
-        // เรียงลำดับเวลาจากน้อยไปมาก
-        let sortedTimes = Array.from(timeSet).sort((a, b) => a - b);
+function drawScene(currentH){
+    ctx.clearRect(0, 0, scene.width, scene.height);
 
-        // 4. วนลูปคำนวณค่าในตาราง
-        const tbody = document.getElementById('calcTableBody');
-        tbody.innerHTML = '';
+    // วาดพื้นดิน
+    ctx.fillStyle = "#8d5b4c";
+    ctx.fillRect(0, 450, scene.width, 50);
 
-        sortedTimes.forEach((t, index) => {
-            // สูตรฟิสิกส์หลัก
-            let deltaY = (u * t) - (0.5 * g * t * t);
-            let y = y0 + deltaY;
-            let v = u - (g * t);
+    // วาดเส้นแกนอ้างอิง
+    ctx.setLineDash([5,5]);
+    ctx.beginPath();
+    ctx.moveTo(250, 50);
+    ctx.lineTo(250, 450);
+    ctx.strokeStyle = "#aaa";
+    ctx.lineWidth = 1;
+    ctx.stroke();
+    ctx.setLineDash([]);
 
-            // ขจัดค่าคลาดเคลื่อนทางทศนิยม (Rounding fix near zero)
-            if (Math.abs(y) < 1e-6) y = 0;
-            if (Math.abs(v) < 1e-6) v = 0;
-            if (Math.abs(deltaY) < 1e-6) deltaY = 0;
+    let maxH = Math.max(20, getMaxHeight());
+    let scale = 350 / maxH; 
 
-            const speed = Math.abs(v);
+    let yPixel = 450 - (currentH * scale);
 
-            // เช็คสถานะการเคลื่อนที่
-            let statusBadge = '';
-            let rowClass = '';
+    // วาดวัตถุ (ลูกบอล)
+    ctx.beginPath();
+    ctx.arc(250, yPixel - 12, 12, 0, Math.PI * 2);
+    ctx.fillStyle = "#dc2626";
+    ctx.fill();
+    ctx.strokeStyle = "#000";
+    ctx.lineWidth = 2;
+    ctx.stroke();
 
-            const isPeak = Math.abs(t - tPeak) < 1e-4 && tPeak > 0;
-            const isGround = (Math.abs(t - tTotal) < 1e-4 || (y === 0 && t > 0));
+    // เครดิตผู้พัฒนา
+    ctx.fillStyle = "rgba(0,0,0,0.7)";
+    ctx.font = "16px Arial";
+    ctx.fillText("© เอกวัฒน์ ทาศรีภู", 10, 25);
+}
 
-            if (isPeak) {
-                statusBadge = '<span class="badge badge-peak">จุดสูงสุด (v = 0)</span>';
-                rowClass = 'peak-row';
-            } else if (isGround) {
-                statusBadge = '<span class="badge badge-ground">ตกถึงพื้น</span>';
-                rowClass = 'ground-row';
-            } else if (v > 0) {
-                statusBadge = '<span class="badge badge-up">ขาขึ้น ⬆️</span>';
-            } else {
-                statusBadge = '<span class="badge badge-down">ขาลง ⬇️</span>';
-            }
+function updateInfo(s, v, currentH){
+    document.getElementById("time").textContent = t.toFixed(2);
+    document.getElementById("velocity").textContent = v.toFixed(2);
+    document.getElementById("distance").textContent = s.toFixed(2);
+    document.getElementById("currentHeight").textContent = Math.max(0, currentH).toFixed(2);
 
-            // จัดฟอร์แมตตัวเลขให้แสดงผลสวยงาม (จำนวนเต็มแสดงเต็ม, ทศนิยมแสดง 2 ตำแหน่ง)
-            const showVal = (num) => {
-                if (Math.abs(num) < 1e-6) return '0';
-                return Math.abs(num % 1) < 1e-5 ? num.toFixed(0) : num.toFixed(2);
-            };
+    document.getElementById("equation").innerHTML =
+    "s = (" + u.toFixed(2) + " × " + t.toFixed(2) + ") - (0.5 × " + g.toFixed(2) + " × " + t.toFixed(2) + "²) = " + s.toFixed(2) + " m";
+}
 
-            const tr = document.createElement('tr');
-            if (rowClass) tr.className = rowClass;
+// เพิ่มแถวในตารางข้อมูล
+function addTableRow(timeVal, sVal, hVal, vVal){
+    const table = document.getElementById("dataTable");
+    const row = table.insertRow();
+    row.insertCell(0).innerHTML = timeVal.toFixed(2);
+    row.insertCell(1).innerHTML = sVal.toFixed(2);
+    row.insertCell(2).innerHTML = Math.max(0, hVal).toFixed(2);
+    row.insertCell(3).innerHTML = vVal.toFixed(2);
+}
 
-            tr.innerHTML = `
-                <td>${index + 1}</td>
-                <td>${showVal(t)}</td>
-                <td>${deltaY > 0 ? '+' + showVal(deltaY) : showVal(deltaY)}</td>
-                <td>${showVal(y)}</td>
-                <td>${v > 0 ? '+' + showVal(v) : showVal(v)}</td>
-                <td>${showVal(speed)}</td>
-                <td>${statusBadge}</td>
-            `;
-            tbody.appendChild(tr);
-        });
+function update(){
+    if(!running) return;
+
+    t += 0.02;
+
+    let tLand = getLandingTime();
+    let tPeak = u / g;
+
+    if(t >= tLand){
+        t = tLand;
+        running = false;
     }
 
-    // เรียกคำนวณทันทีเมื่อเริ่มทำงาน
-    window.onload = calculateTable;
+    let s = u * t - 0.5 * g * t * t;
+    let v = u - g * t;
+    let currentH = h0 + s;
+
+    drawScene(currentH);
+    updateInfo(s, v, currentH);
+
+    graphData.push({ t: t, s: s, v: v });
+
+    // บันทึกจุดสูงสุด (v = 0)
+    if(t >= tPeak && !recordedPeak && t < tLand){
+        recordedPeak = true;
+        let sPeak = (u * u) / (2 * g);
+        addTableRow(tPeak, sPeak, h0 + sPeak, 0);
+    }
+
+    // บันทึก ณ วินาทีเต็ม (1, 2, 3...)
+    let currentSecond = Math.floor(t);
+    if(currentSecond > lastTableSecond && t < tLand){
+        lastTableSecond = currentSecond;
+        let exactS = u * currentSecond - 0.5 * g * currentSecond * currentSecond;
+        let exactV = u - g * currentSecond;
+        let exactH = h0 + exactS;
+        addTableRow(currentSecond, exactS, exactH, exactV);
+    }
+
+    drawGraph();
+
+    if(!running){
+        // บันทึกจุดสิ้นสุดเมื่อกระทบพื้น
+        let finalS = -h0;
+        let finalV = u - g * tLand;
+        addTableRow(tLand, finalS, 0, finalV);
+        alert("วัตถุตกถึงพื้นแล้ว\n\nเวลาทั้งหมด = " + tLand.toFixed(2) + " s");
+    } else {
+        animationId = requestAnimationFrame(update);
+    }
+}
+
+function startSim(){
+    if(running && animationId){
+        cancelAnimationFrame(animationId);
+    }
+
+    u = parseFloat(document.getElementById("u").value);
+    h0 = parseFloat(document.getElementById("height").value);
+    g = parseFloat(document.getElementById("g").value);
+
+    t = 0;
+    lastTableSecond = 0;
+    recordedPeak = false;
+    graphData = [];
+
+    document.getElementById("dataTable").innerHTML = "";
+    // ค่าเริ่มต้น ณ t = 0
+    addTableRow(0, 0, h0, u);
+
+    running = true;
+    update();
+}
+
+function pauseSim(){
+    running = false;
+}
+
+function resumeSim(){
+    if(running) return;
+    running = true;
+    update();
+}
+
+function stepSim(){
+    if(running) return;
+
+    let tLand = getLandingTime();
+    t += 0.1;
+
+    if(t >= tLand){
+        t = tLand;
+    }
+
+    let s = u * t - 0.5 * g * t * t;
+    let v = u - g * t;
+    let currentH = h0 + s;
+
+    drawScene(currentH);
+    updateInfo(s, v, currentH);
+
+    graphData.push({ t: t, s: s, v: v });
+    drawGraph();
+
+    if(t >= tLand){
+        alert("วัตถุตกถึงพื้นแล้ว\n\nเวลาทั้งหมด = " + tLand.toFixed(2) + " s");
+    }
+}
+
+function resetSim(){
+    running = false;
+    if(animationId) cancelAnimationFrame(animationId);
+
+    t = 0;
+    lastTableSecond = -1;
+    recordedPeak = false;
+    graphData = [];
+
+    document.getElementById("dataTable").innerHTML = "";
+    document.getElementById("time").textContent = "0.00";
+    document.getElementById("velocity").textContent = "0.00";
+    document.getElementById("distance").textContent = "0.00";
+    document.getElementById("currentHeight").textContent = "0.00";
+    document.getElementById("equation").innerHTML = "";
+
+    drawScene(parseFloat(document.getElementById("height").value));
+    drawGraph();
+}
+
+function drawGraph(){
+    const w = graph.width;
+    const h = graph.height;
+
+    gctx.clearRect(0, 0, w, h);
+
+    let tMax = getLandingTime();
+    let maxH = Math.max(20, getMaxHeight());
+
+    // กริดแนวตั้ง
+    gctx.strokeStyle = "#dddddd";
+    gctx.lineWidth = 1;
+    for(let x=0; x<=w; x+=50){
+        gctx.beginPath();
+        gctx.moveTo(x, 0);
+        gctx.lineTo(x, h);
+        gctx.stroke();
+    }
+
+    // กริดแนวนอน
+    for(let y=0; y<=h; y+=40){
+        gctx.beginPath();
+        gctx.moveTo(0, y);
+        gctx.lineTo(w, y);
+        gctx.stroke();
+    }
+
+    // แกน
+    gctx.strokeStyle = "black";
+    gctx.lineWidth = 2;
+    gctx.beginPath();
+    gctx.moveTo(50, 20);
+    gctx.lineTo(50, h-50);
+    gctx.lineTo(w-20, h-50);
+    gctx.stroke();
+
+    // ตัวเลขแกน X (เวลา)
+    gctx.fillStyle = "black";
+    gctx.font = "14px Arial";
+    for(let i=0; i<=10; i++){
+        let x = 50 + i * ((w-70)/10);
+        let value = (tMax/10) * i;
+        gctx.fillText(value.toFixed(1), x-10, h-25);
+    }
+
+    // ตัวเลขแกน Y (การกระจัด)
+    for(let i=0; i<=10; i++){
+        let y = h - 50 - i * ((h-70)/10);
+        let value = (maxH/10) * i;
+        gctx.fillText(value.toFixed(0), 10, y + 5);
+    }
+
+    // ชื่อแกน
+    gctx.fillText("เวลา (s)", w-120, h-10);
+
+    gctx.save();
+    gctx.translate(20, 140);
+    gctx.rotate(-Math.PI/2);
+    gctx.fillText("การกระจัด s (m)", 0, 0);
+    gctx.restore();
+
+    // เส้นกราฟการกระจัด
+    gctx.strokeStyle = "blue";
+    gctx.lineWidth = 3;
+    gctx.beginPath();
+
+    for(let i=0; i<graphData.length; i++){
+        let x = 50 + (graphData[i].t / tMax) * (w-70);
+        let y = h - 50 - (graphData[i].s / maxH) * (h-70);
+
+        if(i===0){
+            gctx.moveTo(x, y);
+        } else {
+            gctx.lineTo(x, y);
+        }
+    }
+    gctx.stroke();
+
+    // จุดข้อมูล
+    gctx.fillStyle = "red";
+    for(let i=0; i<graphData.length; i++){
+        let x = 50 + (graphData[i].t / tMax) * (w-70);
+        let y = h - 50 - (graphData[i].s / maxH) * (h-70);
+
+        gctx.beginPath();
+        gctx.arc(x, y, 3, 0, Math.PI*2);
+        gctx.fill();
+    }
+}
+
+// แสดงฉากเริ่มต้น
+drawScene(0);
+drawGraph();
+
 </script>
 
 </body>
